@@ -14,8 +14,15 @@ const notoMalayalam = Noto_Sans_Malayalam({
 })
 
 export const metadata: Metadata = {
-  title: "TraceStack",
+  title: "Trace Stack",
   description: "Manufacturing and wholesale operations platform",
+  icons: {
+    icon: [
+      { url: "/logo/favicon.svg", type: "image/svg+xml" },
+      { url: "/logo/favicon.ico", sizes: "any" },
+    ],
+    apple: { url: "/logo/app-icon.png", sizes: "144x144" },
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

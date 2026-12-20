@@ -1,6 +1,8 @@
+import Image from "next/image"
+
 export function LoginHero() {
   return (
-    <div className="relative hidden h-full overflow-hidden bg-[#1C4532] lg:flex lg:flex-col lg:items-center lg:justify-center">
+    <div className="relative hidden h-full overflow-hidden bg-[#253D2C] lg:flex lg:flex-col lg:items-center lg:justify-center">
       {/* Decorative SVG shapes */}
       <svg
         className="absolute inset-0 h-full w-full"
@@ -73,13 +75,17 @@ export function LoginHero() {
 
       {/* Content overlay */}
       <div className="relative z-10 flex flex-col items-center gap-8 px-12 text-center">
-        {/* Large TS monogram */}
-        <div className="flex size-24 items-center justify-center rounded-2xl border border-white/10 bg-white/10 backdrop-blur-sm">
-          <span className="text-4xl font-bold tracking-tight text-white">TS</span>
-        </div>
+        {/* Logo mark — reverse variant for dark background */}
+        <Image src="/logo/mark-reverse.svg" alt="" width={96} height={96} priority />
 
         <div className="space-y-3">
-          <h2 className="text-3xl font-bold tracking-tight text-white">TraceStack</h2>
+          <Image
+            src="/logo/trace-stack-reverse.svg"
+            alt="Trace Stack"
+            width={280}
+            height={48}
+            priority
+          />
           <p className="max-w-xs text-lg leading-relaxed text-white/70">
             Manufacturing &amp; Wholesale Operations Platform
           </p>
