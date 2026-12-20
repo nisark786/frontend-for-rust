@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-import { Card } from "@/components/ui/card"
+import { Logo } from "@/components/shared/logo"
 import { BusinessPicker } from "@/features/auth/business-picker"
 import { LoginForm } from "@/features/auth/login-form"
+import { LoginHero } from "@/features/auth/login-hero"
 import { ApiError } from "@/lib/api-client"
 import { useAuthStore } from "@/store/auth-store"
 import type { IdentifyBusiness, IdentifyResponse } from "@/types/auth"
@@ -86,15 +87,22 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="bg-background flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <Card className="border-border bg-card rounded-xl border p-8 shadow-sm">
+    <div className="grid min-h-screen lg:grid-cols-2">
+      {/* Left — Form side */}
+      <div className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-16 xl:px-24">
+        <div className="mx-auto w-full max-w-[440px]">
+          {/* Logo */}
+          <div className="mb-10">
+            <Logo size="md" />
+          </div>
+
           {step === "credentials" && (
             <>
-              <div className="mb-8 text-center">
-                <h1 className="text-heading-login text-foreground">Sign in</h1>
+              <div className="mb-8">
+                <h1 className="text-heading-login text-foreground">Sign In</h1>
                 <p className="text-body text-muted-foreground mt-2">
-                  Enter your credentials to access the platform
+                  Don&apos;t have an account?{" "}
+                  <span className="text-primary font-medium">Contact your administrator</span>
                 </p>
               </div>
               <LoginForm onSubmit={handleCredentialsSubmit} error={error} />
@@ -102,12 +110,14 @@ export default function LoginPage() {
           )}
 
           {step === "business-picker" && identifyResult && (
-            <BusinessPicker
-              fullName={identifyResult.full_name}
-              businesses={identifyResult.businesses}
-              onSelect={handleBusinessSelect}
-              onBack={handleBack}
-            />
+            <div className="border-border bg-card rounded-xl border p-6 shadow-sm">
+              <BusinessPicker
+                fullName={identifyResult.full_name}
+                businesses={identifyResult.businesses}
+                onSelect={handleBusinessSelect}
+                onBack={handleBack}
+              />
+            </div>
           )}
 
           {error && step === "business-picker" && (
@@ -115,8 +125,11 @@ export default function LoginPage() {
               <p className="text-helper text-status-overdue">{error}</p>
             </div>
           )}
-        </Card>
+        </div>
       </div>
+
+      {/* Right — Decorative hero panel */}
+      <LoginHero />
     </div>
   )
 }

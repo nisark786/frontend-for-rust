@@ -5,6 +5,8 @@ import { useEffect } from "react"
 
 import { useAuthStore } from "@/store/auth-store"
 
+import { AppShellSkeleton } from "./app-shell-skeleton"
+
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -16,7 +18,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, router])
 
   if (!isAuthenticated) {
-    return null
+    return <AppShellSkeleton />
   }
 
   return <>{children}</>

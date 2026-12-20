@@ -1,11 +1,11 @@
 import "./globals.css"
 
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Noto_Sans_Malayalam } from "next/font/google"
+import { Geist_Mono, Inter, Noto_Sans_Malayalam } from "next/font/google"
 
 import { QueryProvider } from "@/components/shared/query-provider"
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
 const notoMalayalam = Noto_Sans_Malayalam({
   variable: "--font-noto-sans-malayalam",
@@ -14,16 +14,18 @@ const notoMalayalam = Noto_Sans_Malayalam({
 })
 
 export const metadata: Metadata = {
-  title: "Data Automation Platform",
+  title: "TraceStack",
   description: "Manufacturing and wholesale operations platform",
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${notoMalayalam.variable} antialiased`}
-      >
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${inter.variable} ${geistMono.variable} ${notoMalayalam.variable}`}
+    >
+      <body className="antialiased">
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
