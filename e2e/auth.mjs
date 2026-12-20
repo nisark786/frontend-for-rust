@@ -32,7 +32,7 @@ try {
   assert.equal(bad.status(),422)
   assert.ok((await bad.json()).error.fields.phone_number)
 
-  await page.goto("/signup")
+  await page.goto("/signup",{waitUntil:"networkidle"})
   await page.locator("#full_name").fill("Test Owner")
   await credentials()
   await page.locator("#confirm_password").fill("Test account 2026")
