@@ -1,10 +1,12 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  reactCompiler: true,
   cacheComponents: true,
   partialPrefetching: true,
-  reactCompiler: true,
+  images: {
+    remotePatterns: [],
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -13,6 +15,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-};
+}
 
-export default nextConfig;
+export default nextConfig
