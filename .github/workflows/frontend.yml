@@ -14,6 +14,12 @@ jobs:
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable
+        ports: ['5432:5432']
     steps:
       - uses: actions/checkout@v6
         with:
@@ -24,8 +30,22 @@ jobs:
       - run: npm install -g pnpm@10.33.0 && pnpm install --frozen-lockfile
       - run: pnpm type-check
       - run: pnpm lint
-      - run: pnpm exec vitest run --passWithNoTests
+      - run: pnpm exec vitest run
       - run: pnpm build
+      - uses: actions/checkout@v6
+        with:
+          repository: nisark786/backend-rust
+          ref: 3bda4624c47e2f70356a3485705e8d1266cfe867
+          path: backend
+          persist-credentials: false
+      - uses: actions/cache@v5
+        with:
+          path: backend/target
+          key: api-linux-${{ hashFiles('backend/Cargo.lock', 'backend/crates/**/*.rs') }}
+          restore-keys: api-linux-
+      - run: cargo build --manifest-path backend/Cargo.toml --locked -p api
+      - run: npm install --prefix e2e --no-save playwright@1.56.1
+      - run: bash e2e/run.sh
       - if: always()
         run: |
           pnpm lint:fix || true

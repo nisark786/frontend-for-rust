@@ -5,16 +5,16 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-import {useRedirectAuthenticated} from "@/hooks/use-session"
- import {broadcastBusinessSwitch} from "@/lib/session-channel"
- import { Logo } from "@/components/shared/logo"
+import { Logo } from "@/components/shared/logo"
 import { LoginHero } from "@/features/auth/login-hero"
 import { SignupForm } from "@/features/auth/signup-form"
+import { useRedirectAuthenticated } from "@/hooks/use-session"
 import { api, ApiError } from "@/lib/api-client"
+import { broadcastBusinessSwitch } from "@/lib/session-channel"
 
 export default function SignupPage() {
   useRedirectAuthenticated()
- const router = useRouter()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const [step, setStep] = useState<"account" | "business">("account")
@@ -35,18 +35,24 @@ export default function SignupPage() {
   }) => {
     setError(null)
     try {
-      const result=await api.post<{business_id:string}>("/auth/register", values)
+      const result = await api.post<{ business_id: string }>("/auth/register", values)
       queryClient.clear()
- broadcastBusinessSwitch(result.business_id)
+      broadcastBusinessSwitch(result.business_id)
       router.replace("/dashboard")
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
- return err.body.error.fields??(err.body.error.code==="PHONE_ALREADY_REGISTERED"?{phone_number:[err.message]}:undefined)
+        return (
+          err.body.error.fields ??
+          (err.body.error.code === "PHONE_ALREADY_REGISTERED"
+            ? { phone_number: [err.message] }
+            : undefined)
+        )
       } else {
         setError("Something went wrong. Please try again.")
       }
     }
+    return undefined
   }
 
   return (

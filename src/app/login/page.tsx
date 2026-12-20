@@ -5,20 +5,20 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-import {useRedirectAuthenticated} from "@/hooks/use-session"
- import {broadcastBusinessSwitch} from "@/lib/session-channel"
- import { Logo } from "@/components/shared/logo"
+import { Logo } from "@/components/shared/logo"
 import { BusinessPicker } from "@/features/auth/business-picker"
 import { LoginForm } from "@/features/auth/login-form"
 import { LoginHero } from "@/features/auth/login-hero"
+import { useRedirectAuthenticated } from "@/hooks/use-session"
 import { api, ApiError } from "@/lib/api-client"
+import { broadcastBusinessSwitch } from "@/lib/session-channel"
 import type { Business, LoginResult } from "@/types/auth"
 
 type Step = "credentials" | "business-picker"
 
 export default function LoginPage() {
   useRedirectAuthenticated()
- const router = useRouter()
+  const router = useRouter()
   const queryClient = useQueryClient()
 
   const [step, setStep] = useState<Step>("credentials")
@@ -32,7 +32,7 @@ export default function LoginPage() {
       const result = await api.post<LoginResult>("/auth/login", values)
       if (result.type === "authenticated") {
         queryClient.clear()
- broadcastBusinessSwitch(result.business_id)
+        broadcastBusinessSwitch(result.business_id)
         router.replace("/dashboard")
       } else {
         setChallengeToken(result.challenge_token)
@@ -41,8 +41,12 @@ export default function LoginPage() {
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        if(err.body.error.code==="CHALLENGE_INVALID"){setChallengeToken(null);setStep("credentials");setBusinesses([])}
- setError(err.message)
+        if (err.body.error.code === "CHALLENGE_INVALID") {
+          setChallengeToken(null)
+          setStep("credentials")
+          setBusinesses([])
+        }
+        setError(err.message)
       } else {
         setError("Something went wrong. Please try again.")
       }
@@ -53,17 +57,21 @@ export default function LoginPage() {
     if (!challengeToken) return
     setError(null)
     try {
-      const result=await api.post<{business_id:string}>("/auth/select-business", {
+      const result = await api.post<{ business_id: string }>("/auth/select-business", {
         challenge_token: challengeToken,
         business_id: business.id,
       })
       queryClient.clear()
- broadcastBusinessSwitch(result.business_id)
+      broadcastBusinessSwitch(result.business_id)
       router.replace("/dashboard")
     } catch (err) {
       if (err instanceof ApiError) {
-        if(err.body.error.code==="CHALLENGE_INVALID"){setChallengeToken(null);setStep("credentials");setBusinesses([])}
- setError(err.message)
+        if (err.body.error.code === "CHALLENGE_INVALID") {
+          setChallengeToken(null)
+          setStep("credentials")
+          setBusinesses([])
+        }
+        setError(err.message)
       } else {
         setError("Something went wrong. Please try again.")
       }

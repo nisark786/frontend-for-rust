@@ -22,7 +22,8 @@ export default function ForgotPasswordPage() {
             <div className="space-y-2">
               <h1 className="text-heading-login text-foreground">Reset your password</h1>
               <p className="text-body text-muted-foreground max-w-sm leading-relaxed">
-                Self-service password reset is unavailable. Contact your organization for help with account access.
+                Self-service password reset is unavailable. Contact your organization for help with
+                account access.
               </p>
             </div>
 
