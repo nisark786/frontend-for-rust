@@ -1,6 +1,6 @@
 "use client"
 
-import { useQueryClient } from "@tanstack/react-query"
+import { useIsMutating,useQueryClient } from "@tanstack/react-query"
 import { ChevronDown, LogOut, User } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
@@ -23,7 +23,8 @@ import { useLogout } from "@/store/auth-store"
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { data: session } = useSession()
-  const logout = useLogout()
+  const switching=useIsMutating({mutationKey:["switch"]})>0
+ const logout = useLogout()
   const router = useRouter()
   const queryClient = useQueryClient()
 
@@ -31,7 +32,9 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
     return listenSessionChannel(queryClient, () => router.replace("/login"))
   }, [queryClient, router])
 
-  return (
+if(logout.isPending||logout.isSuccess)return <p role="status">Signing out…</p>
+ if(logout.isError)return <div role="alert">Sign out was not confirmed. <button onClick={()=>logout.mutate()}>Retry sign out</button></div>
+ return (
     <AuthGuard>
       <div className="bg-background flex h-screen overflow-hidden">
         <Sidebar />
@@ -80,7 +83,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">{children}</main>
+          <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">{switching?"Switching business…":children}</main>
         </div>
       </div>
     </AuthGuard>

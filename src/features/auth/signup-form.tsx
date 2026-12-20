@@ -12,12 +12,12 @@ import { Label } from "@/components/ui/label"
 
 const accountSchema = z
   .object({
-    full_name: z.string().min(2, "Full name must be at least 2 characters"),
+    full_name: z.string().trim().refine(v=>Array.from(v).length>=2&&Array.from(v).length<=100&&!/\p{Cc}/u.test(v),"Use 2 to 100 printable characters"),
     phone_number: z
       .string()
       .min(1, "Phone number is required")
-      .regex(/^\d{10}$/, "Enter a valid 10-digit mobile number"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+      .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
+    password:z.string().refine(v=>Array.from(v).length>=8&&Array.from(v).length<=256,"Use 8 to 256 characters"),
     confirm_password: z.string().min(1, "Please confirm your password"),
   })
   .refine((d) => d.password === d.confirm_password, {
@@ -26,7 +26,7 @@ const accountSchema = z
   })
 
 const businessSchema = z.object({
-  business_name: z.string().min(2, "Business name must be at least 2 characters"),
+  business_name: z.string().trim().refine(v=>Array.from(v).length>=2&&Array.from(v).length<=150&&!/\p{Cc}/u.test(v),"Use 2 to 150 printable characters"),
 })
 
 type AccountValues = z.infer<typeof accountSchema>
@@ -38,7 +38,7 @@ interface SignupFormProps {
     password: string
     full_name: string
     business_name: string
-  }) => Promise<void>
+  }) => Promise<void | Record<string,string[]>>
   error: string | null
   onStepChange?: (step: "account" | "business") => void
 }
@@ -74,12 +74,18 @@ export function SignupForm({ onSubmit, error, onStepChange }: SignupFormProps) {
     if (!accountData) return
     setIsLoading(true)
     try {
-      await onSubmit({
+      const fields=await onSubmit({
         phone_number: `+91${accountData.phone_number}`,
         password: accountData.password,
         full_name: accountData.full_name,
         business_name: values.business_name,
       })
+      if(fields){
+       for(const key of ["phone_number","full_name","password"] as const){
+       if(fields[key]?.[0]){goToStep("account");accountForm.setError(key,{message:fields[key][0]})}
+       }
+       if(fields.business_name?.[0])businessForm.setError("business_name",{message:fields.business_name[0]})
+      }
     } finally {
       setIsLoading(false)
     }
@@ -118,7 +124,7 @@ export function SignupForm({ onSubmit, error, onStepChange }: SignupFormProps) {
               Full Name
             </Label>
             <Input
-              id="full_name"
+              id="full_name" autoComplete="name"
               type="text"
               placeholder="Nisar K"
               className="h-[55px] rounded-xl border-[#CBD5E0] bg-[#F7FAFC] text-base text-[#4A5568] placeholder:text-[#A0AEC0]"
@@ -141,7 +147,7 @@ export function SignupForm({ onSubmit, error, onStepChange }: SignupFormProps) {
                 +91
               </div>
               <Input
-                id="phone_number"
+                id="phone_number" autoComplete="username"
                 type="tel"
                 inputMode="numeric"
                 placeholder="9876543210"
@@ -164,7 +170,7 @@ export function SignupForm({ onSubmit, error, onStepChange }: SignupFormProps) {
             </Label>
             <div className="relative">
               <Input
-                id="password"
+                id="password" autoComplete="new-password"
                 type={showPassword ? "text" : "password"}
                 placeholder="At least 8 characters"
                 className="h-[55px] rounded-xl border-[#CBD5E0] bg-[#F7FAFC] pr-12 text-base text-[#4A5568] placeholder:text-[#A0AEC0]"
@@ -193,7 +199,7 @@ export function SignupForm({ onSubmit, error, onStepChange }: SignupFormProps) {
             </Label>
             <div className="relative">
               <Input
-                id="confirm_password"
+                id="confirm_password" autoComplete="new-password"
                 type={showConfirm ? "text" : "password"}
                 placeholder="Repeat your password"
                 className="h-[55px] rounded-xl border-[#CBD5E0] bg-[#F7FAFC] pr-12 text-base text-[#4A5568] placeholder:text-[#A0AEC0]"
@@ -229,7 +235,7 @@ export function SignupForm({ onSubmit, error, onStepChange }: SignupFormProps) {
               Business Name
             </Label>
             <Input
-              id="business_name"
+              id="business_name" autoComplete="organization"
               type="text"
               placeholder="e.g. Nisar Wholesale Traders"
               className="h-[55px] rounded-xl border-[#CBD5E0] bg-[#F7FAFC] text-base text-[#4A5568] placeholder:text-[#A0AEC0]"
@@ -246,7 +252,7 @@ export function SignupForm({ onSubmit, error, onStepChange }: SignupFormProps) {
           {/* Error message */}
           {error && (
             <div className="bg-status-overdue-bg rounded-lg px-4 py-3">
-              <p className="text-helper text-status-overdue">{error}</p>
+              <p role="alert" className="text-helper text-status-overdue">{error}</p>
             </div>
           )}
 

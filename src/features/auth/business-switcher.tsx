@@ -19,11 +19,11 @@ export function BusinessSwitcher() {
 
   const handleSwitch = (businessId: string) => {
     if (businessId === session.business_id) return
-    switchBusiness.mutate(businessId)
+    switchBusiness.mutate({businessId,from:session.business_id})
   }
 
   return (
-    <DropdownMenu>
+<> {switchBusiness.isError&&<span role="alert">Could not switch. Check your business and retry.</span>}<DropdownMenu>
       <DropdownMenuTrigger
         className="text-nav border-border bg-card text-foreground hover:bg-secondary inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors disabled:pointer-events-none disabled:opacity-50"
         disabled={switchBusiness.isPending}
@@ -49,6 +49,6 @@ export function BusinessSwitcher() {
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
-    </DropdownMenu>
+    </DropdownMenu></>
   )
 }

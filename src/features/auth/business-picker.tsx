@@ -29,7 +29,7 @@ export function BusinessPicker({ businesses, onSelect, onBack }: BusinessPickerP
       <div>
         <button
           type="button"
-          onClick={onBack}
+          disabled={loadingId!==null} onClick={onBack}
           className="text-helper text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1.5 transition-colors"
         >
           <ArrowLeft className="size-3.5" />
