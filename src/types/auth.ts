@@ -1,31 +1,33 @@
-export interface IdentifyPayload {
-  phone_number: string
-  password: string
-}
-
-export interface IdentifyBusiness {
+export interface Business {
   id: string
   name: string
-}
-
-export interface IdentifyResponse {
-  user_id: string
-  full_name: string
-  businesses: IdentifyBusiness[]
 }
 
 export interface LoginPayload {
   phone_number: string
   password: string
+}
+
+export interface SelectBusinessPayload {
+  challenge_token: string
   business_id: string
 }
 
-export interface LoginResponse {
-  user_id: string
-  business_id: string
-  full_name: string
-  permissions: string[]
-}
+export type LoginResult =
+  | {
+      type: "authenticated"
+      user_id: string
+      full_name: string
+      business_id: string
+      business_name: string
+      permissions: string[]
+    }
+  | {
+      type: "business_selection_required"
+      challenge_token: string
+      expires_in: number
+      businesses: Business[]
+    }
 
 export interface RegisterPayload {
   phone_number: string
@@ -34,10 +36,15 @@ export interface RegisterPayload {
   business_name: string
 }
 
-export interface AuthUser {
-  userId: string
-  businessId: string
-  businessName: string
-  fullName: string
+export interface MeResponse {
+  user_id: string
+  full_name: string
+  business_id: string
+  business_name: string
+  membership_id: string
+  auth_version: number
+  is_owner: boolean
+  all_locations: boolean
   permissions: string[]
+  businesses: Business[]
 }

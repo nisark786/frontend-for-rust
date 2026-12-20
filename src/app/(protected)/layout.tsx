@@ -1,6 +1,9 @@
 "use client"
 
+import { useQueryClient } from "@tanstack/react-query"
 import { ChevronDown, LogOut, User } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 
 import { AuthGuard } from "@/components/shared/auth-guard"
 import { Logo } from "@/components/shared/logo"
@@ -14,11 +17,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { BusinessSwitcher } from "@/features/auth/business-switcher"
-import { useAuthStore } from "@/store/auth-store"
+import { useSession } from "@/hooks/use-session"
+import { listenSessionChannel } from "@/lib/session-channel"
+import { useLogout } from "@/store/auth-store"
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
-  const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
+  const { data: session } = useSession()
+  const logout = useLogout()
+  const router = useRouter()
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    return listenSessionChannel(queryClient, () => router.replace("/login"))
+  }, [queryClient, router])
 
   return (
     <AuthGuard>
@@ -44,20 +55,20 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
                       <User className="text-primary size-3.5" />
                     </div>
                     <span className="hidden max-w-[120px] truncate sm:inline">
-                      {user?.fullName}
+                      {session?.full_name}
                     </span>
                     <ChevronDown className="size-3 opacity-50" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48 rounded-xl">
                     <div className="px-3 py-2">
-                      <p className="text-label text-foreground truncate">{user?.fullName}</p>
+                      <p className="text-label text-foreground truncate">{session?.full_name}</p>
                       <p className="text-helper text-muted-foreground truncate">
-                        {user?.businessName}
+                        {session?.business_name}
                       </p>
                     </div>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      onClick={() => logout()}
+                      onClick={() => logout.mutate()}
                       className="text-destructive cursor-pointer gap-2 rounded-lg"
                     >
                       <LogOut className="size-3.5" />

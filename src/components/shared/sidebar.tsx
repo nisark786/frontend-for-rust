@@ -20,14 +20,14 @@ import { NavItem } from "./nav-item"
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/inventory", label: "Inventory", icon: Package },
-  { href: "/invoices", label: "Invoices", icon: FileText },
-  { href: "/purchase-orders", label: "Purchase Orders", icon: ShoppingCart },
-  { href: "/customers", label: "Customers", icon: Users },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
+  { href: "/inventory", label: "Inventory", icon: Package, disabled: true },
+  { href: "/invoices", label: "Invoices", icon: FileText, disabled: true },
+  { href: "/purchase-orders", label: "Purchase Orders", icon: ShoppingCart, disabled: true },
+  { href: "/customers", label: "Customers", icon: Users, disabled: true },
+  { href: "/reports", label: "Reports", icon: BarChart3, disabled: true },
 ]
 
-const bottomItems = [{ href: "/settings", label: "Settings", icon: Settings }]
+const bottomItems = [{ href: "/settings", label: "Settings", icon: Settings, disabled: true }]
 
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)

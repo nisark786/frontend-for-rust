@@ -1,13 +1,49 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ""
 
-class ApiError extends Error {
+export interface ApiErrorBody {
+  error: {
+    code: string
+    message: string
+    request_id: string
+    fields?: Record<string, string[]>
+  }
+}
+
+export class ApiError extends Error {
   constructor(
     public status: number,
-    public body: { error: string },
+    public body: ApiErrorBody,
   ) {
-    super(body.error)
+    super(body.error.message)
     this.name = "ApiError"
   }
+}
+
+// Paths that must NOT trigger an automatic refresh retry on 401.
+// /auth/me is intentionally omitted so an expired access token causes
+// one transparent refresh attempt before returning to the caller.
+const NO_REFRESH_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/select-business",
+  "/auth/logout",
+]
+
+let refreshPromise: Promise<boolean> | null = null
+
+async function tryRefresh(): Promise<boolean> {
+  if (refreshPromise) return refreshPromise
+  refreshPromise = fetch(`${API_URL}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+  })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshPromise = null
+    })
+  return refreshPromise
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -22,7 +58,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     },
   })
 
-  if (res.status === 401 && !path.startsWith("/auth/")) {
+  if (res.status === 401 && !NO_REFRESH_PATHS.some((p) => path.startsWith(p))) {
     const refreshed = await tryRefresh()
     if (refreshed) {
       const retry = await fetch(url, {
@@ -34,30 +70,24 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         },
       })
       if (retry.ok) {
+        if (retry.status === 204) return null as T
         return retry.json() as Promise<T>
       }
     }
-    throw new ApiError(401, { error: "session expired" })
+    throw new ApiError(401, {
+      error: { code: "TOKEN_EXPIRED", message: "Session expired", request_id: "" },
+    })
   }
 
   if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: "request failed" }))
+    const body = (await res.json().catch(() => ({
+      error: { code: "INTERNAL_ERROR", message: "Request failed", request_id: "" },
+    }))) as ApiErrorBody
     throw new ApiError(res.status, body)
   }
 
+  if (res.status === 204) return null as T
   return res.json() as Promise<T>
-}
-
-async function tryRefresh(): Promise<boolean> {
-  try {
-    const res = await fetch(`${API_URL}/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-    })
-    return res.ok
-  } catch {
-    return false
-  }
 }
 
 export const api = {
@@ -65,8 +95,6 @@ export const api = {
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, {
       method: "POST",
-      body: body ? JSON.stringify(body) : null,
+      body: body !== undefined ? JSON.stringify(body) : null,
     }),
 }
-
-export { ApiError }

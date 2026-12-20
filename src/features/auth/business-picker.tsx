@@ -4,19 +4,18 @@ import { ArrowLeft, Building2, Loader2 } from "lucide-react"
 import { useState } from "react"
 
 import { Card } from "@/components/ui/card"
-import type { IdentifyBusiness } from "@/types/auth"
+import type { Business } from "@/types/auth"
 
 interface BusinessPickerProps {
-  fullName: string
-  businesses: IdentifyBusiness[]
-  onSelect: (business: IdentifyBusiness) => Promise<void>
+  businesses: Business[]
+  onSelect: (business: Business) => Promise<void>
   onBack: () => void
 }
 
-export function BusinessPicker({ fullName, businesses, onSelect, onBack }: BusinessPickerProps) {
+export function BusinessPicker({ businesses, onSelect, onBack }: BusinessPickerProps) {
   const [loadingId, setLoadingId] = useState<string | null>(null)
 
-  const handleSelect = async (business: IdentifyBusiness) => {
+  const handleSelect = async (business: Business) => {
     setLoadingId(business.id)
     try {
       await onSelect(business)
@@ -36,8 +35,8 @@ export function BusinessPicker({ fullName, businesses, onSelect, onBack }: Busin
           <ArrowLeft className="size-3.5" />
           Back
         </button>
-        <h2 className="text-heading-section text-foreground">Welcome, {fullName}</h2>
-        <p className="text-body text-muted-foreground mt-1">Select a business to continue</p>
+        <h2 className="text-heading-section text-foreground">Select a business</h2>
+        <p className="text-body text-muted-foreground mt-1">Choose which business to sign into</p>
       </div>
 
       <div className="space-y-3">

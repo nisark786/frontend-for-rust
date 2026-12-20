@@ -1,5 +1,6 @@
 "use client"
 
+import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -8,73 +9,54 @@ import { Logo } from "@/components/shared/logo"
 import { BusinessPicker } from "@/features/auth/business-picker"
 import { LoginForm } from "@/features/auth/login-form"
 import { LoginHero } from "@/features/auth/login-hero"
-import { ApiError } from "@/lib/api-client"
-import { useAuthStore } from "@/store/auth-store"
-import type { IdentifyBusiness, IdentifyResponse } from "@/types/auth"
+import { api, ApiError } from "@/lib/api-client"
+import type { Business, LoginResult } from "@/types/auth"
 
 type Step = "credentials" | "business-picker"
 
 export default function LoginPage() {
   const router = useRouter()
-  const { identify, login } = useAuthStore()
+  const queryClient = useQueryClient()
 
   const [step, setStep] = useState<Step>("credentials")
-  const [identifyResult, setIdentifyResult] = useState<IdentifyResponse | null>(null)
-  const [credentials, setCredentials] = useState<{ phone_number: string; password: string } | null>(
-    null,
-  )
+  const [challengeToken, setChallengeToken] = useState<string | null>(null)
+  const [businesses, setBusinesses] = useState<Business[]>([])
   const [error, setError] = useState<string | null>(null)
 
   const handleCredentialsSubmit = async (values: { phone_number: string; password: string }) => {
     setError(null)
-
     try {
-      const result = await identify(values)
-      setCredentials(values)
-
-      if (result.businesses.length === 1) {
-        const biz = result.businesses[0]!
-        await login(
-          {
-            phone_number: values.phone_number,
-            password: values.password,
-            business_id: biz.id,
-          },
-          biz.name,
-        )
-        router.push("/")
-      } else if (result.businesses.length === 0) {
-        setError("No active businesses found for this account")
+      const result = await api.post<LoginResult>("/auth/login", values)
+      if (result.type === "authenticated") {
+        await queryClient.invalidateQueries({ queryKey: ["session"] })
+        router.replace("/dashboard")
       } else {
-        setIdentifyResult(result)
+        setChallengeToken(result.challenge_token)
+        setBusinesses(result.businesses)
         setStep("business-picker")
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.body.error)
+        setError(err.body.error.message)
       } else {
         setError("Something went wrong. Please try again.")
       }
     }
   }
 
-  const handleBusinessSelect = async (business: IdentifyBusiness) => {
-    if (!credentials) return
+  const handleBusinessSelect = async (business: Business) => {
+    if (!challengeToken) return
     setError(null)
-
     try {
-      await login(
-        {
-          phone_number: credentials.phone_number,
-          password: credentials.password,
-          business_id: business.id,
-        },
-        business.name,
-      )
-      router.push("/")
+      await api.post("/auth/select-business", {
+        challenge_token: challengeToken,
+        business_id: business.id,
+      })
+      await queryClient.invalidateQueries({ queryKey: ["session"] })
+      router.replace("/dashboard")
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.body.error)
+        setError(err.body.error.message)
       } else {
         setError("Something went wrong. Please try again.")
       }
@@ -83,7 +65,8 @@ export default function LoginPage() {
 
   const handleBack = () => {
     setStep("credentials")
-    setIdentifyResult(null)
+    setChallengeToken(null)
+    setBusinesses([])
     setError(null)
   }
 
@@ -115,11 +98,10 @@ export default function LoginPage() {
             </>
           )}
 
-          {step === "business-picker" && identifyResult && (
+          {step === "business-picker" && (
             <div className="border-border bg-card rounded-xl border p-6 shadow-sm">
               <BusinessPicker
-                fullName={identifyResult.full_name}
-                businesses={identifyResult.businesses}
+                businesses={businesses}
                 onSelect={handleBusinessSelect}
                 onBack={handleBack}
               />

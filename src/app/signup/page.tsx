@@ -1,5 +1,6 @@
 "use client"
 
+import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -7,12 +8,11 @@ import { useState } from "react"
 import { Logo } from "@/components/shared/logo"
 import { LoginHero } from "@/features/auth/login-hero"
 import { SignupForm } from "@/features/auth/signup-form"
-import { ApiError } from "@/lib/api-client"
-import { useAuthStore } from "@/store/auth-store"
+import { api, ApiError } from "@/lib/api-client"
 
 export default function SignupPage() {
   const router = useRouter()
-  const { register } = useAuthStore()
+  const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const [step, setStep] = useState<"account" | "business">("account")
 
@@ -32,11 +32,12 @@ export default function SignupPage() {
   }) => {
     setError(null)
     try {
-      await register(values)
-      router.push("/dashboard")
+      await api.post("/auth/register", values)
+      await queryClient.invalidateQueries({ queryKey: ["session"] })
+      router.replace("/dashboard")
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(err.body.error)
+        setError(err.body.error.message)
       } else {
         setError("Something went wrong. Please try again.")
       }
