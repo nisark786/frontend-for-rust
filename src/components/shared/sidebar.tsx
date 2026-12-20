@@ -19,7 +19,7 @@ import { Logo } from "./logo"
 import { NavItem } from "./nav-item"
 
 const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/inventory", label: "Inventory", icon: Package },
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/purchase-orders", label: "Purchase Orders", icon: ShoppingCart },

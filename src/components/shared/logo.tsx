@@ -9,9 +9,9 @@ interface LogoProps {
 }
 
 const dimensions = {
-  sm: { mark: 28, full: { width: 120, height: 28 } },
-  md: { mark: 32, full: { width: 140, height: 32 } },
-  lg: { mark: 44, full: { width: 192, height: 44 } },
+  sm: { mark: 28, full: { width: 120, height: 20 } },
+  md: { mark: 32, full: { width: 144, height: 24 } },
+  lg: { mark: 44, full: { width: 192, height: 32 } },
 }
 
 export function Logo({ size = "md", showText = true, variant = "primary" }: LogoProps) {
@@ -24,6 +24,7 @@ export function Logo({ size = "md", showText = true, variant = "primary" }: Logo
         alt="Trace Stack"
         width={dim.full.width}
         height={dim.full.height}
+        className="h-auto"
         priority
       />
     )

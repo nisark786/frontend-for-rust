@@ -83,7 +83,8 @@ export function LoginHero() {
             src="/logo/trace-stack-reverse.svg"
             alt="Trace Stack"
             width={280}
-            height={48}
+            height={47}
+            className="h-auto"
             priority
           />
           <p className="max-w-xs text-lg leading-relaxed text-white/70">
