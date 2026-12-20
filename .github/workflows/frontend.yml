@@ -1,0 +1,33 @@
+name: Frontend
+on:
+  push:
+    branches: [main, fix/0f-frontend-foundation-stabilization]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HUSKY: '0'
+  NEXT_TELEMETRY_DISABLED: '1'
+  NEXT_PUBLIC_API_URL: http://127.0.0.1:8080
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@10.33.0 && pnpm install --frozen-lockfile
+      - run: pnpm type-check
+      - run: pnpm lint
+      - run: pnpm exec vitest run --passWithNoTests
+      - run: pnpm build
+      - if: always()
+        run: |
+          pnpm lint:fix || true
+          pnpm format
+          git diff --exit-code -U0 -- src
