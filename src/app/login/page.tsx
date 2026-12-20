@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { Logo } from "@/components/shared/logo"
@@ -18,7 +17,6 @@ type Step = "credentials" | "business-picker"
 
 export default function LoginPage() {
   useRedirectAuthenticated()
-  const router = useRouter()
   const queryClient = useQueryClient()
 
   const [step, setStep] = useState<Step>("credentials")
@@ -33,7 +31,7 @@ export default function LoginPage() {
       if (result.type === "authenticated") {
         queryClient.clear()
         broadcastBusinessSwitch(result.business_id)
-        router.replace("/dashboard")
+        window.location.replace("/dashboard")
       } else {
         setChallengeToken(result.challenge_token)
         setBusinesses(result.businesses)
@@ -63,7 +61,7 @@ export default function LoginPage() {
       })
       queryClient.clear()
       broadcastBusinessSwitch(result.business_id)
-      router.replace("/dashboard")
+      window.location.replace("/dashboard")
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.body.error.code === "CHALLENGE_INVALID") {

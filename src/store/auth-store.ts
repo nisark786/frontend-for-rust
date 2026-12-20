@@ -1,7 +1,6 @@
 "use client"
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useRouter } from "next/navigation"
 
 import { api } from "@/lib/api-client"
 import {
@@ -14,7 +13,6 @@ import type { MeResponse } from "@/types/auth"
 
 export function useLogout() {
   const queryClient = useQueryClient()
-  const router = useRouter()
   return useMutation({
     mutationFn: () => api.post("/auth/logout"),
     networkMode: "always",
@@ -25,7 +23,7 @@ export function useLogout() {
     onSuccess: () => {
       broadcastLogout()
       queryClient.clear()
-      router.replace("/login")
+      window.location.replace("/login")
     },
   })
 }

@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { Logo } from "@/components/shared/logo"
@@ -14,7 +13,6 @@ import { broadcastBusinessSwitch } from "@/lib/session-channel"
 
 export default function SignupPage() {
   useRedirectAuthenticated()
-  const router = useRouter()
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const [step, setStep] = useState<"account" | "business">("account")
@@ -38,7 +36,7 @@ export default function SignupPage() {
       const result = await api.post<{ business_id: string }>("/auth/register", values)
       queryClient.clear()
       broadcastBusinessSwitch(result.business_id)
-      router.replace("/dashboard")
+      window.location.replace("/dashboard")
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)

@@ -24,7 +24,6 @@ export function BusinessSwitcher() {
 
   return (
     <>
-      {" "}
       {switchBusiness.isError && (
         <span role="alert">Could not switch. Check your business and retry.</span>
       )}

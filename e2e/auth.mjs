@@ -47,6 +47,17 @@ try {
     assert.ok(c?.httpOnly && c.sameSite==="Strict")
     assert.equal(c.path,name==="access_token"?"/":"/auth")
   }
+  const me = await (await context.request.get(api+"/auth/me")).json()
+  assert.ok(me.is_owner && me.permissions.length > 0)
+  const headers = {Origin:origin,"X-Business-Id":me.business_id}
+  const same = await context.request.post(api+"/auth/switch-business",{headers,data:{business_id:me.business_id}})
+  assert.equal(same.status(),200)
+  assert.equal(same.headers()["set-cookie"],undefined)
+  const stale = await context.request.post(api+"/auth/switch-business",{
+    headers:{...headers,"X-Business-Id":"00000000-0000-4000-8000-000000000000"},
+    data:{business_id:me.business_id}
+  })
+  assert.equal(stale.status(),403)
   await context.clearCookies({name:"access_token"})
   await page.reload()
   await user(page).waitFor()
@@ -59,6 +70,7 @@ try {
   await user(page).waitFor()
   sql("WITH b AS (INSERT INTO businesses(name) VALUES ('Second Works') RETURNING id) INSERT INTO business_memberships(user_id,business_id) SELECT users.id,b.id FROM users,b WHERE phone_number='+919876543210'")
   await signOut()
+  await page.waitForLoadState("networkidle")
   await credentials()
   await click("Sign In")
   await click("First Works")
@@ -69,7 +81,14 @@ try {
   await click("First Works")
   await page.getByRole("menuitem",{name:"Second Works"}).click()
   for(const p of [page,tab])await p.getByRole("button",{name:"Second Works"}).waitFor()
-  await signOut()
+  await page.route("**/auth/logout",route=>route.abort())
+  await user(page).click()
+  await page.getByRole("menuitem",{name:"Sign out"}).click()
+  await page.getByRole("button",{name:"Retry sign out"}).waitFor()
+  assert.equal(sql("SELECT count(*) FROM refresh_sessions WHERE revoked_at IS NULL"),"1")
+  await page.unroute("**/auth/logout")
+  await click("Retry sign out")
+  await page.waitForURL("**/login")
   await tab.waitForURL("**/login")
   assert.equal(sql("SELECT count(*) FROM refresh_sessions WHERE revoked_at IS NULL"),"0")
   console.log("Browser session checks passed")

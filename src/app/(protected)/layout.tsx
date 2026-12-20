@@ -2,7 +2,6 @@
 
 import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { ChevronDown, LogOut, User } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 
 import { AuthGuard } from "@/components/shared/auth-guard"
@@ -25,14 +24,13 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
   const { data: session } = useSession()
   const switching = useIsMutating({ mutationKey: ["switch"] }) > 0
   const logout = useLogout()
-  const router = useRouter()
   const queryClient = useQueryClient()
 
   useEffect(() => {
-    return listenSessionChannel(queryClient, () => router.replace("/login"))
-  }, [queryClient, router])
+    return listenSessionChannel(queryClient, () => window.location.replace("/login"))
+  }, [queryClient])
 
-  if (logout.isPending || logout.isSuccess) return <p role="status">Signing out…</p>
+  if (logout.isPending) return <p role="status">Signing out…</p>
   if (logout.isError)
     return (
       <div role="alert">
