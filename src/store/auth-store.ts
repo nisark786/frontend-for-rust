@@ -8,6 +8,7 @@ import type {
   IdentifyResponse,
   LoginPayload,
   LoginResponse,
+  RegisterPayload,
 } from "@/types/auth"
 
 interface AuthState {
@@ -17,6 +18,7 @@ interface AuthState {
 
   identify: (payload: IdentifyPayload) => Promise<IdentifyResponse>
   login: (payload: LoginPayload, businessName: string) => Promise<void>
+  register: (payload: RegisterPayload) => Promise<void>
   switchBusiness: (businessId: string, businessName: string) => Promise<void>
   logout: () => Promise<void>
   clearUser: () => void
@@ -40,6 +42,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         userId: res.user_id,
         businessId: res.business_id,
         businessName,
+        fullName: res.full_name,
+        permissions: res.permissions,
+      },
+      isAuthenticated: true,
+    })
+  },
+
+  register: async (payload) => {
+    const res = await api.post<LoginResponse>("/auth/register", payload)
+    set({
+      user: {
+        userId: res.user_id,
+        businessId: res.business_id,
+        businessName: payload.business_name,
         fullName: res.full_name,
         permissions: res.permissions,
       },

@@ -91,7 +91,7 @@ export default function LandingPage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button
                 nativeButton={false}
-                render={<Link href="/login" />}
+                render={<Link href="/signup" />}
                 className="h-14 rounded-2xl px-8 text-lg font-semibold"
               >
                 Start 7-day free trial
@@ -218,7 +218,7 @@ export default function LandingPage() {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
               nativeButton={false}
-              render={<Link href="/login" />}
+              render={<Link href="/signup" />}
               className="h-14 rounded-2xl bg-white px-8 text-lg font-semibold text-[#253D2C] hover:bg-white/90"
             >
               Start 7-day free trial
@@ -226,9 +226,9 @@ export default function LandingPage() {
             </Button>
             <Button
               nativeButton={false}
-              render={<Link href="/login" />}
+              render={<Link href="/signup" />}
               variant="outline"
-              className="h-14 rounded-2xl border-white/20 px-8 text-lg font-semibold text-white hover:bg-white/10 hover:text-white"
+              className="h-14 rounded-2xl border-white/20 bg-transparent px-8 text-lg font-semibold text-white hover:bg-white/10 hover:text-white"
             >
               Book a free demo
             </Button>

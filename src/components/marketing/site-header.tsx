@@ -45,7 +45,7 @@ export function SiteHeader() {
           </Link>
           <Button
             nativeButton={false}
-            render={<Link href="/login" />}
+            render={<Link href="/signup" />}
             className="h-9 rounded-lg px-4"
           >
             Start free trial
@@ -85,7 +85,7 @@ export function SiteHeader() {
               </Link>
               <Button
                 nativeButton={false}
-                render={<Link href="/login" />}
+                render={<Link href="/signup" />}
                 className="h-10 w-full rounded-lg"
               >
                 Start free trial

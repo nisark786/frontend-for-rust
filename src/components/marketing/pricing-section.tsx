@@ -121,7 +121,7 @@ export function PricingSection() {
 
               <Button
                 nativeButton={false}
-                render={<Link href="/login" />}
+                render={<Link href="/signup" />}
                 className={`h-12 w-full rounded-xl text-base font-semibold ${
                   plan.featured ? "" : "bg-foreground hover:bg-foreground/90"
                 }`}

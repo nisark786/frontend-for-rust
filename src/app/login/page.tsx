@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
@@ -102,7 +103,12 @@ export default function LoginPage() {
                 <h1 className="text-heading-login text-foreground">Sign In</h1>
                 <p className="text-body text-muted-foreground mt-2">
                   Don&apos;t have an account?{" "}
-                  <span className="text-primary font-medium">Contact your administrator</span>
+                  <Link
+                    href="/signup"
+                    className="text-primary hover:text-primary/80 font-medium transition-colors"
+                  >
+                    Sign up
+                  </Link>
                 </p>
               </div>
               <LoginForm onSubmit={handleCredentialsSubmit} error={error} />

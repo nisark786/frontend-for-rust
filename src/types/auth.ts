@@ -27,6 +27,13 @@ export interface LoginResponse {
   permissions: string[]
 }
 
+export interface RegisterPayload {
+  phone_number: string
+  password: string
+  full_name: string
+  business_name: string
+}
+
 export interface AuthUser {
   userId: string
   businessId: string
