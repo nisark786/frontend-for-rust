@@ -7,15 +7,13 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 const loginSchema = z.object({
-  phone_number: z
-    .string()
-    .min(1, "Phone number is required")
-    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
+  email: z.string().email("Enter a valid email address"),
   password: z
     .string()
     .refine(
@@ -28,10 +26,11 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 interface LoginFormProps {
   onSubmit: (values: LoginFormValues) => Promise<void>
+  onGoogleCredential: (idToken: string) => Promise<void>
   error: string | null
 }
 
-export function LoginForm({ onSubmit, error }: LoginFormProps) {
+export function LoginForm({ onSubmit, onGoogleCredential, error }: LoginFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
@@ -41,16 +40,22 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      phone_number: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
   })
 
   const handleFormSubmit = async (values: LoginFormValues) => {
     setIsLoading(true)
     try {
-      await onSubmit({ ...values, phone_number: `+91${values.phone_number}` })
+      await onSubmit(values)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleGoogle = async (idToken: string) => {
+    setIsLoading(true)
+    try {
+      await onGoogleCredential(idToken)
     } finally {
       setIsLoading(false)
     }
@@ -58,29 +63,21 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
-      {/* Phone number */}
+      {/* Email */}
       <div className="space-y-2">
-        <Label htmlFor="phone_number" className="text-label text-muted-foreground">
-          Phone Number
+        <Label htmlFor="email" className="text-label text-muted-foreground">
+          Email
         </Label>
-        <div className="flex">
-          <div className="text-muted-foreground inline-flex h-[55px] items-center rounded-l-xl border border-r-0 border-[#CBD5E0] bg-[#F7FAFC] px-4 text-base font-medium">
-            +91
-          </div>
-          <Input
-            id="phone_number"
-            autoComplete="username"
-            type="tel"
-            inputMode="numeric"
-            placeholder="9876543210"
-            maxLength={10}
-            className="h-[55px] rounded-l-none rounded-r-xl border-[#CBD5E0] bg-[#F7FAFC] text-base text-[#4A5568] placeholder:text-[#A0AEC0]"
-            {...register("phone_number")}
-          />
-        </div>
-        {errors.phone_number && (
-          <p className="text-helper text-destructive">{errors.phone_number.message}</p>
-        )}
+        <Input
+          id="email"
+          autoComplete="email"
+          type="email"
+          inputMode="email"
+          placeholder="you@example.com"
+          className="h-[55px] rounded-xl border-[#CBD5E0] bg-[#F7FAFC] text-base text-[#4A5568] placeholder:text-[#A0AEC0]"
+          {...register("email")}
+        />
+        {errors.email && <p className="text-helper text-destructive">{errors.email.message}</p>}
       </div>
 
       {/* Password */}
@@ -129,7 +126,7 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
         </div>
       )}
 
-      {/* Submit button */}
+      {/* Submit */}
       <Button
         type="submit"
         className="text-button-lg h-[60px] w-full rounded-[20px]"
@@ -138,6 +135,16 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
         {isLoading && <Loader2 className="animate-spin" />}
         Sign In
       </Button>
+
+      {/* Divider */}
+      <div className="relative flex items-center gap-3">
+        <div className="border-border flex-1 border-t" />
+        <span className="text-muted-foreground text-xs">or</span>
+        <div className="border-border flex-1 border-t" />
+      </div>
+
+      {/* Google Sign-In */}
+      <GoogleSignInButton onCredential={handleGoogle} disabled={isLoading} />
     </form>
   )
 }

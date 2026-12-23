@@ -4,7 +4,7 @@ export interface Business {
 }
 
 export interface LoginPayload {
-  phone_number: string
+  email: string
   password: string
 }
 
@@ -29,8 +29,15 @@ export type LoginResult =
       businesses: Business[]
     }
 
+export type GoogleSignInResult =
+  | LoginResult
+  | {
+      status: "needs_business"
+      pending_token: string
+    }
+
 export interface RegisterPayload {
-  phone_number: string
+  email: string
   password: string
   full_name: string
   business_name: string

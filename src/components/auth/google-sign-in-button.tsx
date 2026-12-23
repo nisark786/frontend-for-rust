@@ -1,0 +1,82 @@
+"use client"
+
+import Script from "next/script"
+import { useEffect, useRef } from "react"
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (config: {
+            client_id: string
+            callback: (response: { credential: string }) => void
+            auto_select?: boolean
+            itp_support?: boolean
+          }) => void
+          renderButton: (
+            parent: HTMLElement,
+            options: {
+              theme?: "outline" | "filled_blue" | "filled_black"
+              size?: "large" | "medium" | "small"
+              width?: number
+              text?: "signin_with" | "signup_with" | "continue_with" | "signin"
+              shape?: "rectangular" | "pill" | "circle" | "square"
+            },
+          ) => void
+        }
+      }
+    }
+  }
+}
+
+interface GoogleSignInButtonProps {
+  onCredential: (idToken: string) => void
+  disabled?: boolean
+}
+
+export function GoogleSignInButton({ onCredential, disabled }: GoogleSignInButtonProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
+
+  function initGoogle() {
+    if (!window.google || !containerRef.current || !clientId) return
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: ({ credential }) => onCredential(credential),
+      itp_support: true,
+    })
+    window.google.accounts.id.renderButton(containerRef.current, {
+      theme: "outline",
+      size: "large",
+      width: containerRef.current.offsetWidth || 400,
+      text: "continue_with",
+      shape: "rectangular",
+    })
+  }
+
+  // Re-render when disabled state changes so the button picks up the right width.
+  useEffect(() => {
+    if (window.google) initGoogle()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled])
+
+  if (!clientId) return null
+
+  return (
+    <>
+      <Script
+        src="https://accounts.google.com/gsi/client"
+        strategy="afterInteractive"
+        onLoad={initGoogle}
+      />
+      <div
+        ref={containerRef}
+        className="w-full"
+        aria-label="Sign in with Google"
+        // Google renders its own button inside; pointer-events off when parent is disabled
+        style={disabled ? { pointerEvents: "none", opacity: 0.5 } : undefined}
+      />
+    </>
+  )
+}
