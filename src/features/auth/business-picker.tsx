@@ -3,7 +3,6 @@
 import { ArrowLeft, Building2, Loader2 } from "lucide-react"
 import { useState } from "react"
 
-import { Card } from "@/components/ui/card"
 import type { Business } from "@/types/auth"
 
 interface BusinessPickerProps {
@@ -29,6 +28,7 @@ export function BusinessPicker({ businesses, onSelect, onBack }: BusinessPickerP
       <div>
         <button
           type="button"
+          disabled={loadingId !== null}
           onClick={onBack}
           className="text-helper text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1.5 transition-colors"
         >
@@ -41,9 +41,11 @@ export function BusinessPicker({ businesses, onSelect, onBack }: BusinessPickerP
 
       <div className="space-y-3">
         {businesses.map((business) => (
-          <Card
+          <button
+            type="button"
+            disabled={loadingId !== null}
             key={business.id}
-            className="border-border hover:border-primary/30 hover:bg-secondary cursor-pointer rounded-xl border p-4 transition-all duration-150"
+            className="border-border hover:border-primary/30 hover:bg-secondary w-full cursor-pointer rounded-xl border p-4 text-left transition-all duration-150"
             onClick={() => handleSelect(business)}
           >
             <div className="flex items-center gap-3">
@@ -57,7 +59,7 @@ export function BusinessPicker({ businesses, onSelect, onBack }: BusinessPickerP
                 <Loader2 className="text-primary size-4 animate-spin" />
               )}
             </div>
-          </Card>
+          </button>
         ))}
       </div>
     </div>

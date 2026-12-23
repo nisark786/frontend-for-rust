@@ -45,6 +45,7 @@ export interface MeResponse {
   auth_version: number
   is_owner: boolean
   all_locations: boolean
+  allowed_location_ids: string[]
   permissions: string[]
   businesses: Business[]
 }

@@ -1,0 +1,56 @@
+name: Frontend
+on:
+  push:
+    branches: [main, fix/0f-frontend-foundation-stabilization]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HUSKY: '0'
+  NEXT_TELEMETRY_DISABLED: '1'
+  NEXT_PUBLIC_API_URL: http://127.0.0.1:8080
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable
+        ports: ['5432:5432']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@10.33.0 && pnpm install --frozen-lockfile
+      - run: pnpm type-check
+      - run: pnpm lint
+      - run: pnpm build
+      - uses: actions/checkout@v6
+        with:
+          repository: nisark786/backend-rust
+          ref: 74518054aaed8d2f43dbaf49523cdefbec2f5f37
+          path: backend
+          persist-credentials: false
+      - uses: actions/cache/restore@v5
+        id: binary
+        with:
+          path: backend/target/debug/api
+          key: api-binary-${{ hashFiles('backend/Cargo.lock', 'backend/**/Cargo.toml', 'backend/crates/**/*.rs') }}
+      - if: steps.binary.outputs.cache-hit != 'true'
+        run: cargo build --manifest-path backend/Cargo.toml --locked -p api
+      - uses: actions/cache/save@v5
+        if: steps.binary.outputs.cache-hit != 'true'
+        with:
+          path: backend/target/debug/api
+          key: ${{ steps.binary.outputs.cache-primary-key }}
+      - run: npm install --prefix e2e --no-save playwright@1.56.1
+      - run: bash e2e/run.sh
+      - if: always()
+        run: pnpm exec vitest run
+      - run: pnpm format:check

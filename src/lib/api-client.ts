@@ -19,82 +19,88 @@ export class ApiError extends Error {
   }
 }
 
-// Paths that must NOT trigger an automatic refresh retry on 401.
-// /auth/me is intentionally omitted so an expired access token causes
-// one transparent refresh attempt before returning to the caller.
-const NO_REFRESH_PATHS = [
-  "/auth/login",
-  "/auth/register",
-  "/auth/refresh",
-  "/auth/select-business",
-  "/auth/logout",
-]
-
-let refreshPromise: Promise<boolean> | null = null
-
-async function tryRefresh(): Promise<boolean> {
-  if (refreshPromise) return refreshPromise
-  refreshPromise = fetch(`${API_URL}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-  })
-    .then((res) => res.ok)
-    .catch(() => false)
-    .finally(() => {
-      refreshPromise = null
-    })
-  return refreshPromise
+// Cookie changes must be serialized across tabs on the same origin.
+async function exclusive<T>(work: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request("tracestack-auth", work) : work()
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const url = `${API_URL}${path}`
-
-  const res = await fetch(url, {
-    ...options,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  })
-
-  if (res.status === 401 && !NO_REFRESH_PATHS.some((p) => path.startsWith(p))) {
-    const refreshed = await tryRefresh()
-    if (refreshed) {
-      const retry = await fetch(url, {
-        ...options,
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          ...options.headers,
-        },
-      })
-      if (retry.ok) {
-        if (retry.status === 204) return null as T
-        return retry.json() as Promise<T>
-      }
+async function send<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const timeout = AbortSignal.timeout(15000)
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+  try {
+    const res = await fetch(API_URL + path, {
+      ...options,
+      signal,
+      credentials: "include",
+      cache: "no-store",
+    })
+    if (res.status === 204) return null as T
+    const body = await res.json().catch(() => null)
+    if (!res.ok || body === null) {
+      throw new ApiError(
+        res.status,
+        typeof body?.error?.message === "string"
+          ? body
+          : {
+              error: {
+                code: "INVALID_RESPONSE",
+                message: "Request failed. Please try again.",
+                request_id: res.headers.get("x-request-id") ?? "",
+              },
+            },
+      )
     }
-    throw new ApiError(401, {
-      error: { code: "TOKEN_EXPIRED", message: "Session expired", request_id: "" },
+    return body as T
+  } catch (err) {
+    if (err instanceof ApiError || options.signal?.aborted) throw err
+    throw new ApiError(0, {
+      error: {
+        code: timeout.aborted ? "TIMEOUT" : "NETWORK",
+        message: "Unable to reach the server. Check your connection and retry.",
+        request_id: "",
+      },
     })
   }
+}
 
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({
-      error: { code: "INTERNAL_ERROR", message: "Request failed", request_id: "" },
-    }))) as ApiErrorBody
-    throw new ApiError(res.status, body)
-  }
-
-  if (res.status === 204) return null as T
-  return res.json() as Promise<T>
+let refresh: Promise<void> | undefined
+function recover() {
+  refresh ??= exclusive(async () => {
+    // A different tab may have completed recovery while waiting for the lock.
+    if (navigator.locks) {
+      try {
+        await send("/auth/me")
+        return
+      } catch (err) {
+        if (!(err instanceof ApiError && err.status === 401)) throw err
+      }
+    }
+    await send("/auth/refresh", { method: "POST" })
+  }).finally(() => {
+    refresh = undefined
+  })
+  return refresh
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body?: unknown) =>
-    request<T>(path, {
-      method: "POST",
-      body: body !== undefined ? JSON.stringify(body) : null,
-    }),
+  async get<T>(path: string, signal?: AbortSignal) {
+    try {
+      return await send<T>(path, { signal: signal ?? null })
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401) || signal?.aborted) throw err
+      await recover()
+      return send<T>(path, { signal: signal ?? null })
+    }
+  },
+  post: <T>(path: string, body?: unknown, businessId?: string) =>
+    exclusive(() =>
+      send<T>(path, {
+        method: "POST",
+        headers: {
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(businessId ? { "X-Business-Id": businessId } : {}),
+        },
+        body: body === undefined ? null : JSON.stringify(body),
+      }),
+    ),
 }

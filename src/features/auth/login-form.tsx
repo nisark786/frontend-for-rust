@@ -8,7 +8,6 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
@@ -16,8 +15,13 @@ const loginSchema = z.object({
   phone_number: z
     .string()
     .min(1, "Phone number is required")
-    .regex(/^\d{10}$/, "Enter a valid 10-digit mobile number"),
-  password: z.string().min(1, "Password is required"),
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
+  password: z
+    .string()
+    .refine(
+      (v) => Array.from(v).length >= 1 && Array.from(v).length <= 256,
+      "Use 1 to 256 characters",
+    ),
 })
 
 type LoginFormValues = z.infer<typeof loginSchema>
@@ -65,6 +69,7 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
           </div>
           <Input
             id="phone_number"
+            autoComplete="username"
             type="tel"
             inputMode="numeric"
             placeholder="9876543210"
@@ -86,6 +91,7 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
         <div className="relative">
           <Input
             id="password"
+            autoComplete="current-password"
             type={showPassword ? "text" : "password"}
             placeholder="Enter your password"
             className="h-[55px] rounded-xl border-[#CBD5E0] bg-[#F7FAFC] pr-12 text-base text-[#4A5568] placeholder:text-[#A0AEC0]"
@@ -105,14 +111,7 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
         )}
       </div>
 
-      {/* Remember me + Forgot password */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Checkbox id="remember" />
-          <Label htmlFor="remember" className="text-muted-foreground text-sm font-normal">
-            Remember me
-          </Label>
-        </div>
+      <div className="flex justify-end">
         <Link
           href="/forgot-password"
           className="text-primary hover:text-primary/80 text-sm font-medium transition-colors"
@@ -124,7 +123,9 @@ export function LoginForm({ onSubmit, error }: LoginFormProps) {
       {/* Error message */}
       {error && (
         <div className="bg-status-overdue-bg rounded-lg px-4 py-3">
-          <p className="text-helper text-status-overdue">{error}</p>
+          <p role="alert" className="text-helper text-status-overdue">
+            {error}
+          </p>
         </div>
       )}
 

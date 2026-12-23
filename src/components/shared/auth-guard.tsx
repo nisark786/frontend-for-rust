@@ -5,12 +5,14 @@ import { useEffect } from "react"
 
 import { useSession } from "@/hooks/use-session"
 import { ApiError } from "@/lib/api-client"
+import { useLogout } from "@/store/auth-store"
 
 import { AppShellSkeleton } from "./app-shell-skeleton"
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
-  const { status, error } = useSession()
+  const logout = useLogout()
+  const { status, error, refetch, isFetching } = useSession()
 
   useEffect(() => {
     if (status === "error" && error instanceof ApiError && error.status === 401) {
@@ -26,9 +28,19 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     if (error instanceof ApiError && error.status === 401) {
       return null
     }
-    // Network error or server error — show skeleton while redirecting is not appropriate;
-    // let the page render (session data may be stale but we don't redirect on network failures)
-    return <AppShellSkeleton />
+    return (
+      <main className="mx-auto max-w-lg p-8">
+        <p role="alert">
+          {error instanceof ApiError ? error.message : "Unable to check your session."}
+        </p>
+        <button disabled={isFetching} onClick={() => void refetch()}>
+          Retry
+        </button>
+        <button className="ml-4" disabled={logout.isPending} onClick={() => logout.mutate()}>
+          {logout.isError ? "Retry sign out" : "Sign out"}
+        </button>
+      </main>
+    )
   }
 
   return <>{children}</>
