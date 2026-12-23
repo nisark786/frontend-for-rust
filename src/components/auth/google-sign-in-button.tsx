@@ -39,13 +39,8 @@ export function GoogleSignInButton({ onCredential, disabled }: GoogleSignInButto
   const containerRef = useRef<HTMLDivElement>(null)
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
-  function initGoogle() {
-    if (!window.google || !containerRef.current || !clientId) return
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      callback: ({ credential }) => onCredential(credential),
-      itp_support: true,
-    })
+  function renderButton() {
+    if (!window.google || !containerRef.current) return
     window.google.accounts.id.renderButton(containerRef.current, {
       theme: "outline",
       size: "large",
@@ -55,10 +50,21 @@ export function GoogleSignInButton({ onCredential, disabled }: GoogleSignInButto
     })
   }
 
-  // Re-render when disabled state changes so the button picks up the right width.
+  // Called once when the GSI script finishes loading.
+  function handleScriptLoad() {
+    if (!window.google || !containerRef.current || !clientId) return
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: ({ credential }) => onCredential(credential),
+      itp_support: true,
+    })
+    renderButton()
+  }
+
+  // Re-render the button when disabled state changes (e.g. after a form submit).
+  // Does NOT call initialize again — only renderButton.
   useEffect(() => {
-    if (window.google) initGoogle()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (window.google) renderButton()
   }, [disabled])
 
   if (!clientId) return null
@@ -68,13 +74,12 @@ export function GoogleSignInButton({ onCredential, disabled }: GoogleSignInButto
       <Script
         src="https://accounts.google.com/gsi/client"
         strategy="afterInteractive"
-        onLoad={initGoogle}
+        onLoad={handleScriptLoad}
       />
       <div
         ref={containerRef}
         className="w-full"
         aria-label="Sign in with Google"
-        // Google renders its own button inside; pointer-events off when parent is disabled
         style={disabled ? { pointerEvents: "none", opacity: 0.5 } : undefined}
       />
     </>
